@@ -1,5 +1,10 @@
 Make sure to report any bugs or issues in the Issues tab!
 
+= DECEMBER 18, 2026 | WEATHER SOURCES AND HOSTING =
+ -  Added Weather Underground city search, nearby personal weather station readings, and five-day forecasts for the selected location.
+ -  Added Open-Meteo for keyless weather, hourly and extended forecasts, and automatic fallback when Weather Underground is unavailable.
+ -  Added Docker deployment support for Coolify and expanded production minification to include HTML.
+
 = NOVEMBER 4, 2026 | HIGH COUNTRY WEATHER COLLECTION =
  -  Brought together five original Mist Weather Media simulators with a shared player gallery and individual player URLs.
  -  Added shared Settings and About controls, city selection, music, narration, volume sliders, and mute preferences across the collection.

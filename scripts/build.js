@@ -1,6 +1,7 @@
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const esbuild = require('esbuild');
+const { minify } = require('html-minifier-terser');
 
 const root = path.resolve(__dirname, '..');
 const source = path.join(root, 'webroot');
@@ -25,25 +26,37 @@ async function build() {
         await copyDirectory(input, destination);
       } else if (entry.isFile()) {
         const extension = path.extname(entry.name);
-        if (extension === '.js' || extension === '.css') {
+        if (['.html', '.js', '.css'].includes(extension)) {
           const text = await fs.readFile(input, 'utf8');
-          const result = await esbuild.transform(text, {
-            loader: extension === '.js' ? 'js' : 'css',
-            // Classic script mode preserves top-level globals while shortening local names.
-            minifyWhitespace: true,
-            minifySyntax: true,
-            minifyIdentifiers: true,
-            legalComments: 'eof',
-            sourcefile: path.relative(source, input),
-            sourcemap: false,
-          });
-          await fs.writeFile(destination, result.code);
+          let code;
+          if (extension === '.html') {
+            code = await minify(text, {
+              collapseWhitespace: true,
+              // Preserve spaces between inline labels and values.
+              conservativeCollapse: true,
+              removeComments: true,
+              minifyCSS: true,
+            });
+          } else {
+            const result = await esbuild.transform(text, {
+              loader: extension === '.js' ? 'js' : 'css',
+              // Classic script mode preserves top-level globals while shortening local names.
+              minifyWhitespace: true,
+              minifySyntax: true,
+              minifyIdentifiers: true,
+              legalComments: 'eof',
+              sourcefile: path.relative(source, input),
+              sourcemap: false,
+            });
+            code = result.code;
+            for (const warning of result.warnings) {
+              console.warn(`[Build] ${path.relative(source, input)}: ${warning.text}`);
+            }
+          }
+          await fs.writeFile(destination, code);
           stats.minified++;
           stats.originalBytes += Buffer.byteLength(text);
-          stats.minifiedBytes += Buffer.byteLength(result.code);
-          for (const warning of result.warnings) {
-            console.warn(`[Build] ${path.relative(source, input)}: ${warning.text}`);
-          }
+          stats.minifiedBytes += Buffer.byteLength(code);
         } else {
           await fs.copyFile(input, destination);
         }
@@ -58,7 +71,7 @@ async function build() {
   const saved = ((1 - stats.minifiedBytes / stats.originalBytes) * 100).toFixed(1);
   console.info(`[Build] ${stats.files} files ready in dist/webroot`);
   console.info(
-    `[Build] Minified ${stats.minified} JavaScript/CSS files: ${stats.originalBytes} → ${stats.minifiedBytes} bytes (${saved}% smaller)`,
+    `[Build] Minified ${stats.minified} HTML/JavaScript/CSS files: ${stats.originalBytes} → ${stats.minifiedBytes} bytes (${saved}% smaller)`,
   );
 }
 

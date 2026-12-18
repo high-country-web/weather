@@ -27,7 +27,7 @@ This collection does not claim authorship of the original simulators and is not 
 - Regional current/forecast map slides are omitted to keep the forecast focused on the selected city. Radar slides are optional and remain hidden during preloading until their slide begins.
 - Weather and radar data requests go through Express. Private credentials stay on the server.
 - Failed optional fonts and images produce warnings and allow startup to continue with available assets and fallback fonts.
-- A production build minifies JavaScript and CSS while preserving shared browser globals and license notices.
+- A production build minifies HTML, JavaScript, and CSS while preserving shared browser globals and license notices.
 
 See [changelog.txt](changelog.txt) for the fork changes and original release history.
 
@@ -85,7 +85,7 @@ The build recreates `dist/webroot`, minifies JavaScript and CSS, and copies imag
 
 `npm run start:prod` serves the build through Express. `npm start` also serves it when `NODE_ENV=production`; otherwise it serves the source assets. Production startup refuses to serve a missing or incomplete build. Rebuild and restart after source changes.
 
-For deployment, keep `app.js`, `package.json`, the installed production dependencies, and the complete generated `dist` directory, including `build-info.json`. Supply credentials separately at runtime. You may run `npm prune --omit=dev` after building; the build step itself needs development dependencies. HTML, images, fonts, audio, and the Express server are not minified by this build.
+For deployment, keep `app.js`, `package.json`, the installed production dependencies, and the complete generated `dist` directory, including `build-info.json`. Supply credentials separately at runtime. You may run `npm prune --omit=dev` after building; the build step itself needs development dependencies. Production HTML collapses whitespace and removes comments. Images, fonts, audio, and server code stay unchanged.
 
 ### Deploy with Coolify
 
