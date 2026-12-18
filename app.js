@@ -150,6 +150,8 @@ app.post('/api/view-events', express.json({ limit: '1kb' }), (req, res) => {
   } else return res.sendStatus(400);
   res.sendStatus(204);
 });
+app.get('/healthz', (req, res) => res.sendStatus(200));
+
 app.get('/api/config', (req, res) => {
   const token = process.env.MAPBOX_PUBLIC_TOKEN || '';
   const viewId = randomUUID();

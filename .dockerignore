@@ -1,0 +1,12 @@
+# Send only application and build inputs to the builder.
+**
+!package.json
+!package-lock.json
+!app.js
+!scripts/build.js
+!webroot/
+!webroot/**
+**/.*
+**/*.env
+**/*.map
+**/node_modules

@@ -81,6 +81,17 @@ The build recreates `dist/webroot`, minifies JavaScript and CSS, and copies imag
 
 For deployment, keep `app.js`, `package.json`, the installed production dependencies, and the complete generated `dist` directory, including `build-info.json`. Supply credentials separately at runtime. You may run `npm prune --omit=dev` after building; the build step itself needs development dependencies. HTML, images, fonts, audio, and the Express server are not minified by this build.
 
+### Deploy with Coolify
+
+1. Create a Git application from the repository on `main`. Choose **Dockerfile**, base directory `/`, and Dockerfile location `/Dockerfile`. Leave install, build, and start overrides empty.
+2. Set **Ports Exposes** to `8080` and configure your HTTPS domain. No host port mapping or persistent volume is required.
+3. Add `WEATHER_API_KEY` as a runtime-only variable. For radar, also add `MAPBOX_PUBLIC_TOKEN` at runtime and allow your production domain in Mapbox. Keep both out of build arguments. The image sets `NODE_ENV=production` and `PORT=8080`.
+4. Deploy and check `/healthz` for HTTP 200. The image includes this health check. It tests Express without contacting weather providers. Open `/`, select a player, and verify that forecasts load.
+
+The Node.js 24 image builds assets with esbuild and runs Express as an unprivileged user. Coolify handles Git updates. The manual update command below is for standalone checkouts.
+
+To test locally with a private `.env` using port 8080, run `docker build -t weather .` followed by `docker run --rm --env-file .env -p 127.0.0.1:8080:8080 weather`.
+
 ### Update and start with one command
 
 From the deployment checkout on `main`, run `npm run deploy:prod` (or `node scripts/production.js`). The script runs `git pull --ff-only origin main`, `npm install --include=dev`, `npm run build`, and `npm run start:prod`, in that order. It stops on a failed step and leaves Express running in the foreground. Stop an existing server before using this command to avoid a port conflict. Development dependencies are included because the build needs esbuild. The update uses a fast-forward pull and will stop if Git cannot update without merging.
