@@ -48,8 +48,12 @@ document.addEventListener('DOMContentLoaded', async () => {
   $.ajaxSetup({ timeout: 15000 });
   try {
     const config = await loadViewerConfig();
-    if (!config.weatherConfigured)
-      throw new Error('Add WEATHER_API_KEY to the private .env file and restart the server.');
+    window.limitedWeather = config.weatherProvider !== 'weather.com';
+    if (window.limitedWeather) {
+      slideSettings.order = slideSettings.order.filter(
+        (s) => !['airQuality', 'almanac', 'bulletin'].includes(s.function),
+      );
+    }
     if (window.setBooneViewId) window.setBooneViewId(config.viewId);
     console.info('[Boone startup] Configuration ready');
     map_key = config.mapboxPublicToken;

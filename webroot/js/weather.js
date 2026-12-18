@@ -202,12 +202,16 @@ async function refreshWeatherData() {
   await Promise.all([
     grabCC(weatherInfo),
     grabLocalForecast(weatherInfo),
-    grabMonthlyPrecip(weatherInfo),
-    grabAirQuality(weatherInfo),
-    grabAlmanac(weatherInfo),
+    ...(window.limitedWeather
+      ? []
+      : [
+          grabMonthlyPrecip(weatherInfo),
+          grabAirQuality(weatherInfo),
+          grabAlmanac(weatherInfo),
+          grabAlerts(weatherInfo),
+        ]),
     grabDaypartForecast(weatherInfo),
     grabOutdoorActivityData(weatherInfo),
-    grabAlerts(weatherInfo),
   ]);
   window.weatherInfo = weatherInfo;
   if (!weatherInfo.bulletin.crawlAlert.enabled) endAlertCrawl();

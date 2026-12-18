@@ -135,7 +135,7 @@ function blackLDLObs() {
       $('.ldl-black .info').append(`${weatherInfo.currentConditions.visibility}<span>MI</span>`);
     }),
     (precip =
-      weatherInfo.monthlyPrecip == '0.00'
+      !weatherInfo.monthlyPrecip || weatherInfo.monthlyPrecip == '0.00'
         ? null
         : function () {
             $('.ldl-black .info-header').text(
@@ -450,7 +450,7 @@ function blueLDLObs() {
       );
       $('.ldl-blue .observations .visibility').animate({ 'margin-top': '3px' }, 333, 'linear');
       setTimeout(() => {
-        if (weatherInfo.monthlyPrecip == '0.00') {
+        if (!weatherInfo.monthlyPrecip || weatherInfo.monthlyPrecip == '0.00') {
           $('.ldl-blue .observations .city-name').fadeOut(333, 'linear', function () {
             $('.ldl-blue .observations .city-name').css('margin-top', '-60px');
           });
@@ -461,7 +461,7 @@ function blueLDLObs() {
       }, 3667);
     }),
     (precip =
-      weatherInfo.monthlyPrecip == '0.00'
+      !weatherInfo.monthlyPrecip || weatherInfo.monthlyPrecip == '0.00'
         ? null
         : function () {
             $('.ldl-blue .observations .precip').fadeIn(0);

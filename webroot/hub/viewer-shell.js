@@ -100,6 +100,7 @@
         This viewer is based on the original weather simulators by Mist Weather Media. This fork starts with Boone, North Carolina, and adds
         city selection, automatic playback, and weather recovery.
       </p>
+      <p>Weather data from <a href="https://www.wunderground.com/">Weather Underground</a> and <a href="https://open-meteo.com/">Open-Meteo</a> · Locations by <a href="https://www.geonames.org/">GeoNames</a>. Contributor and keyless modes do not provide weather alerts.</p>
       <div class="viewer-about-links">
         <a
           href="https://github.com/MistWeatherMedia/intellistar-1"

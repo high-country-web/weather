@@ -43,6 +43,10 @@
       'dayDesc',
       'almanac',
     ]);
+    if (window.limitedWeather) {
+      keep.delete('almanac');
+      keep.delete('bulletin');
+    }
     group.slides = group.slides.filter((slide) => keep.has(slide.function));
   }
   if (slug === 'weatherstar-xl' || slug === 'weatherscan-local') {
@@ -184,7 +188,14 @@
     try {
       const config = await fetch('/api/config').then((response) => response.json());
       viewId = config.viewId;
-      if (!config.weatherConfigured) throw new Error('Weather service is not configured.');
+      window.limitedWeather = config.weatherProvider !== 'weather.com';
+      if (window.limitedWeather) {
+        if (slug === 'weatherstar-xl')
+          slideSettings.order = slideSettings.order.filter(
+            (s) => !['almanac', 'bulletin'].includes(s.function),
+          );
+        else coreSlides(forecastPackage);
+      }
       if (slug.includes('-v')) {
         await startSystem();
         await settle();

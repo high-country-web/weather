@@ -35,7 +35,7 @@ See [changelog.txt](changelog.txt) for the fork changes and original release his
 
 Small gear (**Settings**) and info (**About**) icons sit in the bottom-right corner. They fade away after three seconds of inactivity and reappear when you move the pointer, tap, or use the keyboard. City selection, weather freshness, and sound controls stay hidden until you open Settings. About credits the original IntelliStar Simulator by Mist Weather Media and links to the upstream project and [this fork on GitHub](https://github.com/high-country-web/weather). A successful complete refresh updates the displayed time; offline status, incomplete updates, and old observations are marked. Weather data is retained in memory for the current visit, so reopening offline still requires a connection before fresh weather is available. Alerts are not replayed from the weather cache.
 
-Open **Settings** to search by town/city, state, or country. Picking a result restarts the viewer with weather and radar centered on that place; normal slide cycles never reload. **Use Boone, NC** restores the default. City search uses the existing private Weather.com key; available locations and weather products depend on the provider's coverage and your key's access.
+Open **Settings** to search by town/city, state, or country. Picking a result restarts the viewer with weather and radar centered on that place; normal slide cycles never reload. **Use Boone, NC** restores the default. City search uses the active weather provider.
 
 Every player has the same **Sound** section in Settings, with separate music and narration volume sliders and a mute button. Choices are saved locally and shared across players when browser storage is available. Playback attempts automatically unless the viewer chose **Continue without sound**. Only an actual browser playback rejection reveals **Enable sound**. Two persistent HTML audio elements are reused across tracks, narrations, and slide cycles, including when upstream startup code initializes audio again. Music lowers during narration and returns to the chosen level afterward. Each player resolves music and narration paths relative to its own URL.
 
@@ -44,22 +44,28 @@ Every player has the same **Sound** section in Settings, with separate music and
 Use Node.js 22 or newer and npm. The app must run through Express; a static-only host cannot provide the weather proxy.
 
 1. Run `npm ci` to install dependencies.
-2. Copy `example.env` to `.env` if a private `.env` does not already exist.
-3. Fill in the values below, then run `npm start`.
-4. Open [localhost:8080](http://localhost:8080), or use the port configured on your host.
+2. Run `npm start`. No credentials are needed for noncommercial use.
+3. Open [localhost:8080](http://localhost:8080), or use the port configured on your host.
 
 | Variable | Purpose |
 | --- | --- |
-| `WEATHER_API_KEY` | Required private Weather.com API key; used only by Express. |
-| `MAPBOX_PUBLIC_TOKEN` | Optional public `pk.*` Mapbox browser token; enables radar maps. |
+| `WUNDERGROUND_API_KEY` | Private Weather Underground contributor key. Takes priority when set. |
+| `WEATHER_API_KEY` | Optional legacy Weather.com enterprise key. Leave unset for Open-Meteo when no contributor key is configured. |
+| `MAPBOX_PUBLIC_TOKEN` | Optional public `pk.*` Mapbox browser token; enables radar with Weather.com. |
 | `PORT` | Express listening port; defaults to `8080`. |
 | `NODE_ENV` | Set to `production` to make `npm start` serve the generated production build. |
 
 On a hosting service, set these variables in its environment settings. The ignored `.env` is not uploaded through Git. Restart Express after changing configuration.
 
+### Weather Underground and Open-Meteo
+
+Set `WUNDERGROUND_API_KEY` on the Express server using your [contributor account](https://www.wunderground.com/member/api-keys). No fixed station ID is needed. Each city uses its selected coordinates. Express checks up to two nearby stations within 30 km, skipping failed quality checks and readings older than 30 minutes. Weather Underground supplies city search, station measurements and the five-day forecast. [Open-Meteo](https://open-meteo.com/) supplies hourly forecasts, extended days and fields such as sky conditions and visibility that stations do not report. It also fills in when contributor requests fail. Requests for the same location share a ten-minute cache.
+
+Both contributor and Open-Meteo modes omit radar, alerts, historical records, monthly precipitation and air quality. Check your contributor agreement before public deployment. The [Open-Meteo free service](https://open-meteo.com/en/terms) is rate-limited and for noncommercial use only, including when used as a fallback.
+
 ### Credentials
 
-Never commit `.env`, put private keys in `webroot`, or include them in public build artifacts. `example.env` contains placeholders only. The old embedded weather credential and unused traffic-key placeholder have been removed. A traffic API key is not needed by the current slides; use your own weather key and rotate any credential previously exposed in source.
+Never commit `.env`, put private keys in `webroot`, or include them in public build artifacts. `example.env` contains placeholders only. The old embedded weather credential and unused traffic-key placeholder have been removed. A traffic API key is not needed by the current slides; rotate any credential previously exposed in source.
 
 The Mapbox token is intentionally delivered to the browser. Use a public `pk.*` token with allowed-URL restrictions; private tokens are not returned. If the public token is absent or invalid, radar slides are skipped.
 
@@ -85,7 +91,7 @@ For deployment, keep `app.js`, `package.json`, the installed production dependen
 
 1. Create a Git application from the repository on `main`. Choose **Dockerfile**, base directory `/`, and Dockerfile location `/Dockerfile`. Leave install, build, and start overrides empty.
 2. Set **Ports Exposes** to `8080` and configure your HTTPS domain. No host port mapping or persistent volume is required.
-3. Add `WEATHER_API_KEY` as a runtime-only variable. For radar, also add `MAPBOX_PUBLIC_TOKEN` at runtime and allow your production domain in Mapbox. Keep both out of build arguments. The image sets `NODE_ENV=production` and `PORT=8080`.
+3. Set `WUNDERGROUND_API_KEY` as a runtime-only variable and leave `WEATHER_API_KEY` unset. For Open-Meteo alone, leave both unset. Save and redeploy.
 4. Deploy and check `/healthz` for HTTP 200. The image includes this health check. It tests Express without contacting weather providers. Open `/`, select a player, and verify that forecasts load.
 
 The Node.js 24 image builds assets with esbuild and runs Express as an unprivileged user. Coolify handles Git updates. The manual update command below is for standalone checkouts.
@@ -109,7 +115,7 @@ Routine asset/image requests and radar TileServer traffic are omitted from termi
 
 Server logs exclude query strings, headers, response bodies, raw upstream errors, and credential values. Browser console diagnostics supplement these logs with startup stages, font/image loading, and slide-cycle messages.
 
-- **Missing weather configuration:** set `WEATHER_API_KEY` in the private `.env` or hosting environment, then restart Express.
+- **Keyless setup:** remove both weather keys and restart Express to select Open-Meteo.
 - **Production assets missing:** run `npm run build` before starting in production mode.
 - **Weather unavailable:** check the Express terminal for the upstream status or timeout; available weather stays on screen while requests retry after 15 seconds, then 30 seconds, up to a maximum two-minute delay. Reconnecting also triggers a refresh.
 - **Font warnings:** a successful HTTP response means Express served the file; the browser may still reject its font data. Startup continues with fallback fonts.

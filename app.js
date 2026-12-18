@@ -1,9 +1,16 @@
+const weather = require('./weather-provider');
 const express = require('express');
 const path = require('node:path');
 const fs = require('node:fs');
 const { randomUUID } = require('node:crypto');
 const envFile = path.join(__dirname, '.env');
 if (fs.existsSync(envFile)) process.loadEnvFile(envFile);
+const contributorKey = process.env.WUNDERGROUND_API_KEY?.trim();
+const provider = contributorKey
+  ? 'wunderground'
+  : process.env.WEATHER_API_KEY
+    ? 'weather.com'
+    : 'open-meteo';
 const production = process.env.NODE_ENV === 'production' || process.argv.includes('--production');
 if (production) process.env.NODE_ENV = 'production';
 const publicRoot = path.join(__dirname, production ? 'dist/webroot' : 'webroot');
@@ -27,7 +34,11 @@ const playerSlugs = [
 // Log paths and status only: query strings, headers, bodies, and error objects
 // can contain credentials and must never be written to the terminal.
 function serverLog(level, message) {
-  for (const value of [process.env.WEATHER_API_KEY, process.env.MAPBOX_PUBLIC_TOKEN]) {
+  for (const value of [
+    contributorKey,
+    process.env.WEATHER_API_KEY,
+    process.env.MAPBOX_PUBLIC_TOKEN,
+  ]) {
     if (value) {
       message = message.split(value).join('[redacted]');
       message = message.split(encodeURIComponent(value)).join('[redacted]');
@@ -158,8 +169,9 @@ app.get('/api/config', (req, res) => {
   serverLog('info', `[Boone viewer] View ${viewId} started`);
   res.set('Cache-Control', 'no-store').json({
     viewId,
-    weatherConfigured: Boolean(process.env.WEATHER_API_KEY),
-    mapboxPublicToken: token.startsWith('pk.') ? token : '',
+    weatherConfigured: true,
+    weatherProvider: provider,
+    mapboxPublicToken: provider === 'weather.com' && token.startsWith('pk.') ? token : '',
   });
 });
 app.use('/api/weather', async (req, res) => {
@@ -195,10 +207,17 @@ app.use('/api/weather', async (req, res) => {
   } else if (incoming.searchParams.has('query') || incoming.searchParams.has('locationType'))
     return res.sendStatus(400);
   const secret = process.env.WEATHER_API_KEY;
-  if (!secret) {
-    if (!tileRequest)
-      serverLog('warn', '[Boone weather] Request unavailable: WEATHER_API_KEY is missing');
-    return res.status(503).json({ error: 'Weather service is not configured' });
+  if (provider !== 'weather.com') {
+    try {
+      const result = await weather(incoming, contributorKey, (message) =>
+        serverLog('warn', '[Boone weather] ' + message),
+      );
+      if (!result) return res.sendStatus(404);
+      return res.json(result);
+    } catch {
+      serverLog('warn', '[Boone weather] Weather data unavailable');
+      return res.status(502).json({ error: 'Weather service unavailable' });
+    }
   }
   const upstream = new URL(incoming.pathname, 'https://api.weather.com');
   upstream.search = incoming.search;
@@ -267,10 +286,7 @@ if (require.main === module) {
     'info',
     `[Boone server] Serving ${production ? 'dist/webroot (minified build)' : 'webroot'}`,
   );
-  serverLog(
-    'info',
-    `[Boone server] Weather API: ${process.env.WEATHER_API_KEY ? 'configured' : 'missing'}`,
-  );
+  serverLog('info', `[Boone server] Weather API: ${provider}`);
   const token = process.env.MAPBOX_PUBLIC_TOKEN || '';
   serverLog(
     'info',

@@ -3,6 +3,8 @@
 !package.json
 !package-lock.json
 !app.js
+!open-meteo.js
+!weather-provider.js
 !scripts/build.js
 !webroot/
 !webroot/**
